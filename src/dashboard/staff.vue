@@ -3,7 +3,7 @@
     <div class="mb-8 flex items-start justify-between gap-6">
       <div>
         <h1 class="text-[32px] font-bold leading-none tracking-[-0.04em]">Staff</h1>
-        <p class="mt-3 text-[18px] text-[#2d2d2d]">{{ staffMembers.length }} team members across all terminals</p>
+        <p class="mt-3 text-[18px] text-[#2d2d2d]">{{ totalStaff }} team members across all terminals</p>
       </div>
       <button type="button" class="flex h-[46px] cursor-pointer items-center gap-3 rounded-[9px] bg-black px-5 text-[18px] font-bold text-white hover:bg-[#202020]" @click="openDrawer">
         <svg class="h-5 w-5" viewBox="0 0 20 20" fill="none" aria-hidden="true">
@@ -19,7 +19,7 @@
           <circle cx="9" cy="9" r="5.5" stroke="currentColor" stroke-width="1.5" />
           <path d="m13 13 3 3" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" />
         </svg>
-        <input v-model="staffSearch" class="h-[47px] w-full rounded-[9px] border border-[#dfdfdf] bg-white pl-12 pr-4 text-[18px] outline-none placeholder:text-[#9b9b9b] focus:border-[#111]" placeholder="Search by name, email or terminal..." />
+        <input v-model="staffSearch" class="h-[47px] w-full rounded-[9px] border border-[#dfdfdf] bg-white pl-12 pr-4 text-[18px] outline-none placeholder:text-[#9b9b9b] focus:border-[#111]" placeholder="Search by name, email or phone..." />
       </label>
 
       <label class="relative block">
@@ -39,14 +39,18 @@
           <tr class="h-[49px] border-b border-[#e5e5e5] text-left text-[13px] font-bold uppercase tracking-[0.06em] text-[#444]">
             <th class="w-[29%] px-6">Staff</th>
             <th class="w-[18%] px-4">Role</th>
-            <th class="w-[19%] px-4">Terminal</th>
-            <th class="w-[14%] px-4">Status</th>
-            <th class="w-[14%] px-4">Last active</th>
+            <th class="w-[16%] px-4">Permission</th>
+            <th class="w-[16%] px-4">Terminal</th>
+            <th class="w-[14%] px-4">Phone number</th>
+            <th class="w-[12%] px-4">Status</th>
             <th class="w-[6%] px-4"></th>
           </tr>
         </thead>
-        <tbody>
-          <tr v-for="member in filteredStaff" :key="member.email" class="h-[76px] border-b border-[#e5e5e5]">
+        <tbody v-if="isLoading">
+          <tr v-for="n in 6" :key="`skeleton-${n}`" class="h-[76px] border-b border-[#e5e5e5]"><td v-for="column in 7" :key="column" class="px-4"><div class="h-4 animate-pulse rounded bg-[#ececec]"></div></td></tr>
+        </tbody>
+        <tbody v-else>
+          <tr v-for="member in filteredStaff" :key="member.id" class="h-[76px] border-b border-[#e5e5e5]">
             <td class="px-6">
               <div class="flex items-center gap-4">
                 <span class="grid h-10 w-10 place-items-center rounded-full bg-black text-[14px] font-bold text-white">{{ member.initials }}</span>
@@ -59,21 +63,33 @@
             <td class="px-4">
               <span class="inline-flex h-8 items-center rounded-[5px] border border-[#dfdfdf] bg-[#f7f7f7] px-3 text-[14px] font-bold">{{ member.role }}</span>
             </td>
+            <td class="px-4 text-[15px]">{{ member.permission }}</td>
             <td class="px-4 text-[16px]">{{ member.terminal }}</td>
+            <td class="px-4 text-[15px]">{{ member.phone || '--' }}</td>
             <td class="px-4">
               <span class="inline-flex h-[30px] items-center rounded-[5px] px-[10px] text-[12px] font-bold uppercase tracking-[0.04em]" :class="member.status === 'Active' ? 'bg-[#d8f7e5] text-[#07843d]' : 'bg-[#ffefc2] text-[#b45a00]'">{{ member.status }}</span>
             </td>
-            <td class="px-4 text-[15px] text-[#333]">{{ member.lastActive }}</td>
-            <td class="px-4 text-right">
-              <button type="button" class="grid h-8 w-8 place-items-center rounded text-[#aaa] hover:bg-[#f1f1f1]" aria-label="Staff actions">
+            <td class="relative px-4 text-right">
+              <button type="button" class="grid h-8 w-8 place-items-center rounded text-[#aaa] hover:bg-[#f1f1f1]" aria-label="Staff actions" @click.stop="toggleActions(member.id)">
                 <svg class="h-5 w-5" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
                   <circle cx="5" cy="10" r="1.3" /><circle cx="10" cy="10" r="1.3" /><circle cx="15" cy="10" r="1.3" />
                 </svg>
               </button>
+              <div v-if="activeActionsId === member.id" class="absolute bottom-10 right-4 z-10 w-32 rounded-[8px] border border-[#dfdfdf] bg-white p-1 text-left shadow-lg">
+                <button type="button" class="w-full rounded px-3 py-2 text-sm font-semibold hover:bg-[#f4f4f4]" @click="openEdit(member)">Edit</button>
+                <button type="button" class="w-full rounded px-3 py-2 text-sm font-semibold text-[#b42318] hover:bg-[#fff1f0]" @click="removeStaff(member)">Remove</button>
+              </div>
             </td>
           </tr>
+          <tr v-if="filteredStaff.length === 0" class="h-[80px]"><td colspan="7" class="px-6 text-[16px] text-[#666]">No staff members match your search or filter.</td></tr>
         </tbody>
       </table>
+    </div>
+    <p v-if="errorMessage" class="mt-4 rounded-[8px] bg-[#fff1f0] px-4 py-3 text-[14px] font-semibold text-[#b42318]">{{ errorMessage }}</p>
+    <div v-if="lastPage > 1" class="mt-4 flex items-center justify-end gap-3 text-sm">
+      <button type="button" class="rounded border border-[#dfdfdf] px-3 py-2 disabled:opacity-40" :disabled="page === 1" @click="loadStaff(page - 1)">Previous</button>
+      <span>Page {{ page }} of {{ lastPage }}</span>
+      <button type="button" class="rounded border border-[#dfdfdf] px-3 py-2 disabled:opacity-40" :disabled="page === lastPage" @click="loadStaff(page + 1)">Next</button>
     </div>
   </section>
 
@@ -85,8 +101,8 @@
     <aside v-if="isDrawerOpen" class="fixed bottom-0 right-0 top-0 z-40 flex w-full max-w-[720px] flex-col bg-white shadow-[-18px_0_36px_rgba(0,0,0,0.16)]">
       <header class="flex min-h-[107px] items-start justify-between border-b border-[#e5e5e5] px-[30px] py-8">
         <div>
-          <h2 class="text-[24px] font-bold leading-none tracking-[-0.03em]">Add a new staff member</h2>
-          <p class="mt-2 text-[16px] text-[#555]">They'll be able to sign in once you share their credentials.</p>
+          <h2 class="text-[24px] font-bold leading-none tracking-[-0.03em]">{{ editingStaff ? 'Edit staff member' : 'Add a new staff member' }}</h2>
+          <p class="mt-2 text-[16px] text-[#555]">{{ editingStaff ? 'Update their contact details, permissions or status.' : "They'll be able to sign in once you share their credentials." }}</p>
         </div>
         <button type="button" class="grid h-8 w-8 cursor-pointer place-items-center rounded hover:bg-[#f3f3f3]" @click="closeDrawer" aria-label="Close add staff panel">
           <svg class="h-6 w-6 text-[#555]" viewBox="0 0 20 20" fill="none" aria-hidden="true">
@@ -116,16 +132,6 @@
                 </span>
               </label>
 
-            <label class="block space-y-2 text-[15px] font-bold">
-              <span>Staff ID <span class="text-[#0b7f3a]">*</span></span>
-              <span class="relative block">
-                <svg class="pointer-events-none absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2 text-[#9b9b9b]" viewBox="0 0 20 20" fill="none" aria-hidden="true">
-                  <path d="M5 5.5h10v9H5v-9Zm2.5 3h5M7.5 11h3" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
-                </svg>
-                <input v-model="staffForm.staffId" class="h-[47px] w-full rounded-[9px] border border-[#dfdfdf] bg-white pl-12 pr-4 text-[18px] outline-none placeholder:text-[#9b9b9b] focus:border-[#111]" placeholder="e.g. GT-STAFF-001" />
-              </span>
-            </label>
-
             <div class="grid grid-cols-2 gap-3">
               <label class="block space-y-2 text-[15px] font-bold">
                 <span>Email <span class="text-[#0b7f3a]">*</span></span>
@@ -148,17 +154,6 @@
               </label>
             </div>
 
-            <label class="block space-y-2 text-[15px] font-bold">
-              <span>Branch / terminal <span class="text-[#0b7f3a]">*</span></span>
-              <span class="relative block">
-                <svg class="pointer-events-none absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2 text-[#9b9b9b]" viewBox="0 0 20 20" fill="none" aria-hidden="true">
-                  <path d="M10 17s5-4.3 5-8A5 5 0 0 0 5 9c0 3.7 5 8 5 8Zm0-6.2a1.8 1.8 0 1 0 0-3.6 1.8 1.8 0 0 0 0 3.6Z" stroke="currentColor" stroke-width="1.5" />
-                </svg>
-                <select v-model="staffForm.terminal" class="h-[47px] w-full appearance-none rounded-[9px] border border-[#dfdfdf] bg-white pl-12 pr-4 text-[18px] outline-none focus:border-[#111]">
-                  <option v-for="terminal in terminals" :key="terminal" :value="terminal">{{ terminal }}</option>
-                </select>
-              </span>
-            </label>
           </div>
         </section>
 
@@ -211,9 +206,17 @@
               </div>
             </div>
           </div>
+
+          <label v-if="editingStaff" class="mt-4 block space-y-2 text-[15px] font-bold">
+            <span>Status</span>
+            <select v-model="staffForm.status" class="h-[47px] w-full rounded-[9px] border border-[#dfdfdf] bg-white px-4 text-[18px] outline-none focus:border-[#111]">
+              <option value="active">Active</option>
+              <option value="inactive">Inactive</option>
+            </select>
+          </label>
         </section>
 
-        <section class="mt-9 pb-4">
+        <section v-if="!editingStaff" class="mt-9 pb-4">
           <div class="mb-5 flex items-start gap-4">
             <span class="grid h-6 w-6 place-items-center rounded-full bg-black text-[13px] font-bold text-white">3</span>
             <span>
@@ -252,6 +255,19 @@
             <span class="block text-[14px] font-normal text-[#666]">Staff will be required to change this password on first sign-in.</span>
           </label>
 
+          <label class="mt-5 block space-y-2 text-[15px] font-bold">
+            <span>Confirm password <span class="text-[#0b7f3a]">*</span></span>
+            <span class="relative block">
+              <input v-model="staffForm.passwordConfirmation" :type="showConfirmationPassword ? 'text' : 'password'" class="h-[47px] w-full rounded-[9px] border border-[#dfdfdf] bg-white px-4 pr-12 text-[18px] outline-none focus:border-[#111]" />
+              <button type="button" class="absolute right-3 top-1/2 -translate-y-1/2 cursor-pointer text-[#9b9b9b]" @click="showConfirmationPassword = !showConfirmationPassword" aria-label="Toggle confirmation password visibility">
+                <svg class="h-5 w-5" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+                  <path d="M2.8 10s2.5-4 7.2-4 7.2 4 7.2 4-2.5 4-7.2 4-7.2-4-7.2-4Z" stroke="currentColor" stroke-width="1.5" />
+                  <circle cx="10" cy="10" r="1.7" stroke="currentColor" stroke-width="1.5" />
+                </svg>
+              </button>
+            </span>
+          </label>
+
           <label class="mt-6 flex cursor-pointer gap-3 rounded-[9px] border border-[#dfdfdf] bg-white p-4">
             <input v-model="staffForm.sendInvite" type="checkbox" class="mt-1 h-[16px] w-[16px] accent-[#1473e6]" />
             <span>
@@ -264,41 +280,60 @@
 
       <footer class="flex min-h-[76px] items-center justify-end gap-3 border-t border-[#e5e5e5] bg-white px-[30px]">
         <button type="button" class="h-[44px] rounded-[9px] border border-[#dfdfdf] bg-white px-5 text-[16px] font-bold hover:bg-[#f7f7f7]" @click="closeDrawer">Cancel</button>
-        <button type="button" class="h-[44px] rounded-[9px] px-5 text-[16px] font-bold text-white" :class="canCreateStaff ? 'bg-black hover:bg-[#202020]' : 'cursor-not-allowed bg-[#9b9b9b]'" :disabled="!canCreateStaff" @click="createStaff">Create staff</button>
+        <button type="button" class="h-[44px] rounded-[9px] px-5 text-[16px] font-bold text-white" :class="canSubmit ? 'bg-black hover:bg-[#202020]' : 'cursor-not-allowed bg-[#9b9b9b]'" :disabled="!canSubmit" @click="submitStaff">{{ editingStaff ? 'Save changes' : 'Create staff' }}</button>
       </footer>
     </aside>
   </Transition>
 </template>
 
 <script setup>
-import { computed, reactive, ref } from 'vue'
+import { computed, onMounted, onUnmounted, reactive, ref, watch } from 'vue'
+import { createStaff as createStaffRequest, deleteStaff, listStaff, updateStaff } from '../services/staff'
 
 const staffSearch = ref('')
 const roleFilter = ref('All roles')
 const isDrawerOpen = ref(false)
 const showPassword = ref(false)
-const terminals = ['Jibowu, Lagos', 'Utako, Abuja', 'Head Office, Lagos', 'Sabon Gari, Kano', 'Mile 1, Port Harcourt']
-
+const showConfirmationPassword = ref(false)
+const isLoading = ref(false)
+const isSaving = ref(false)
+const errorMessage = ref('')
+const activeActionsId = ref(null)
+const editingStaff = ref(null)
+const page = ref(1)
+const lastPage = ref(1)
+const totalStaff = ref(0)
+let searchTimer
 const staffForm = reactive({
   name: '',
-  staffId: '',
   email: '',
   phone: '',
-  terminal: 'Jibowu, Lagos',
   role: 'Fleet Manager',
   password: 'routeline@2026',
+  passwordConfirmation: 'routeline@2026',
+  status: 'active',
   sendInvite: true
 })
 
 const roles = [
   {
     name: 'Terminal Manager',
-    summary: 'Oversees daily terminal operations',
-    description: 'Responsible for terminal activity, staff coordination and daily revenue oversight.',
+    summary: 'Leads day-to-day operations at an assigned terminal',
+    description: 'Responsible for terminal staff, daily activity, revenue oversight and safe, on-time departures.',
     permissions: [
-      { title: 'Manage terminal staff', detail: 'Invite, update and suspend staff in assigned terminal.' },
-      { title: 'View terminal reports', detail: 'Access operational and sales summaries.' },
-      { title: 'Approve departures', detail: 'Review manifests and release trip schedules.' }
+      { title: 'Manage terminal staff', detail: 'Invite, update and suspend staff assigned to the terminal.' },
+      { title: 'View terminal reports', detail: 'Access operational, sales and revenue summaries.' },
+      { title: 'Approve departures', detail: 'Review manifests and release scheduled departures.' }
+    ]
+  },
+  {
+    name: 'Route Manager',
+    summary: 'Plans and oversees the company route network',
+    description: 'Responsible for creating, updating and monitoring routes, schedules and route performance across the transport network.',
+    permissions: [
+      { title: 'Manage routes', detail: 'Create, update and remove routes in the company network.' },
+      { title: 'Manage route schedules', detail: 'Set route departure times, availability and operating status.' },
+      { title: 'View route performance', detail: 'Monitor route activity, demand and operational performance.' }
     ]
   },
   {
@@ -374,47 +409,27 @@ const roles = [
   }
 ]
 
-const staffMembers = ref([
-  { initials: 'J', name: 'jkhb', email: 'jn@guotransport.com', role: 'Driver', terminal: 'Jibowu, Lagos', status: 'Invited', lastActive: '--' },
-  { initials: 'AO', name: 'Adebayo Ogundimu', email: 'adebayo.o@guotransport.com', role: 'Terminal Manager', terminal: 'Jibowu, Lagos', status: 'Active', lastActive: '2m ago' },
-  { initials: 'CE', name: 'Chidinma Eze', email: 'chidinma.e@guotransport.com', role: 'Cashier', terminal: 'Jibowu, Lagos', status: 'Active', lastActive: '14m ago' },
-  { initials: 'IY', name: 'Ibrahim Yusuf', email: 'ibrahim.y@guotransport.com', role: 'Dispatcher', terminal: 'Utako, Abuja', status: 'Active', lastActive: '1h ago' },
-  { initials: 'FA', name: 'Funmi Adebanjo', email: 'funmi.a@guotransport.com', role: 'Fleet Manager', terminal: 'Head Office, Lagos', status: 'Active', lastActive: '32m ago' },
-  { initials: 'EO', name: 'Emeka Okonkwo', email: 'emeka.o@guotransport.com', role: 'Auditor', terminal: 'Head Office, Lagos', status: 'Active', lastActive: '3h ago' },
-  { initials: 'AM', name: 'Aisha Mohammed', email: 'aisha.m@guotransport.com', role: 'Agent', terminal: 'Sabon Gari, Kano', status: 'Active', lastActive: '8m ago' },
-  { initials: 'TB', name: 'Tunde Bakare', email: 'tunde.b@guotransport.com', role: 'Driver', terminal: 'Jibowu, Lagos', status: 'Active', lastActive: '46m ago' },
-  { initials: 'NI', name: 'Ngozi Iwuchukwu', email: 'ngozi.i@guotransport.com', role: 'Support', terminal: 'Head Office, Lagos', status: 'Active', lastActive: '1h ago' },
-  { initials: 'SB', name: 'Suleiman Bello', email: 'suleiman.b@guotransport.com', role: 'Cashier', terminal: 'Utako, Abuja', status: 'Active', lastActive: '12m ago' },
-  { initials: 'BA', name: 'Blessing Akpan', email: 'blessing.a@guotransport.com', role: 'Cashier', terminal: 'Mile 1, Port Harcourt', status: 'Active', lastActive: '4h ago' },
-  { initials: 'HO', name: 'Hakeem Olatunji', email: 'hakeem.o@guotransport.com', role: 'Driver', terminal: 'Utako, Abuja', status: 'Invited', lastActive: '--' },
-  { initials: 'RK', name: 'Rita Kalu', email: 'rita.k@guotransport.com', role: 'Support', terminal: 'Head Office, Lagos', status: 'Active', lastActive: '27m ago' }
-])
+const staffMembers = ref([])
 
 const selectedRole = computed(() => roles.find((role) => role.name === staffForm.role) || roles[0])
 
-const filteredStaff = computed(() => {
-  const query = staffSearch.value.trim().toLowerCase()
-
-  return staffMembers.value.filter((member) => {
-    const matchesRole = roleFilter.value === 'All roles' || member.role === roleFilter.value
-    const matchesQuery = !query
-      || member.name.toLowerCase().includes(query)
-      || member.email.toLowerCase().includes(query)
-      || member.terminal.toLowerCase().includes(query)
-
-    return matchesRole && matchesQuery
-  })
-})
+const filteredStaff = computed(() => staffMembers.value.filter((member) => roleFilter.value === 'All roles' || member.role === roleFilter.value))
 
 const canCreateStaff = computed(() => {
   return hasText(staffForm.name)
     && isValidEmail(staffForm.email)
-    && hasText(staffForm.staffId)
     && hasText(staffForm.phone)
-    && hasText(staffForm.terminal)
     && hasText(staffForm.role)
     && staffForm.password.length >= 8
+    && staffForm.password === staffForm.passwordConfirmation
 })
+
+const canSubmit = computed(() => editingStaff.value ? hasText(staffForm.name) && isValidEmail(staffForm.email) && hasText(staffForm.phone) : canCreateStaff.value)
+
+const permissionSlugs = {
+  'Route Manager': ['route_manager'], 'Terminal Manager': ['terminal_manager'], Cashier: ['cashier'], Dispatcher: ['dispatcher'],
+  'Fleet Manager': ['fleet_manager'], Auditor: ['auditor'], Agent: ['agent'], Driver: ['driver'], Support: ['support']
+}
 
 function hasText(value) {
   return String(value || '').trim().length > 0
@@ -425,11 +440,14 @@ function isValidEmail(value) {
 }
 
 function openDrawer() {
+  editingStaff.value = null
+  errorMessage.value = ''
   isDrawerOpen.value = true
 }
 
 function closeDrawer() {
   isDrawerOpen.value = false
+  editingStaff.value = null
 }
 
 function initialsFromName(name) {
@@ -437,39 +455,114 @@ function initialsFromName(name) {
   return words.slice(0, 2).map((word) => word[0]).join('').toUpperCase()
 }
 
-function createStaff() {
-  if (!canCreateStaff.value) return
+function normalizeMember(member) {
+  return {
+    ...member,
+    initials: initialsFromName(member.name || ''),
+    role: formatRole(member.role),
+    permission: formatPermissions(member.permissions),
+    terminal: member.terminal?.name || member.company?.brand_name || '--',
+    status: formatStatus(member.status),
+    phone: member.phone || '--'
+  }
+}
 
-  staffMembers.value.unshift({
-    initials: initialsFromName(staffForm.name),
-    name: staffForm.name,
-    email: staffForm.email,
-    role: staffForm.role,
-    terminal: staffForm.terminal,
-    status: 'Invited',
-    lastActive: '--'
+function formatRole(role) {
+  return String(role || '').replace(/_/g, ' ').replace(/\b\w/g, (letter) => letter.toUpperCase())
+}
+
+function formatStatus(status) {
+  return String(status || 'active').replace(/\b\w/g, (letter) => letter.toUpperCase())
+}
+
+function formatPermissions(permissions) {
+  if (!Array.isArray(permissions) || permissions.length === 0) return '--'
+  return permissions.map((permission) => formatRole(permission)).join(', ')
+}
+
+async function loadStaff(nextPage = 1) {
+  isLoading.value = true
+  errorMessage.value = ''
+  try {
+    const response = await listStaff({ search: staffSearch.value, page: nextPage })
+    const rows = Array.isArray(response) ? response : response.data || response.users || []
+    staffMembers.value = rows.map(normalizeMember)
+    page.value = response.meta?.current_page || response.meta?.currentPage || nextPage
+    lastPage.value = response.meta?.last_page || response.meta?.lastPage || 1
+    totalStaff.value = response.meta?.total || staffMembers.value.length
+  } catch (error) {
+    errorMessage.value = error.message
+  } finally {
+    isLoading.value = false
+  }
+}
+
+function toggleActions(id) {
+  activeActionsId.value = activeActionsId.value === id ? null : id
+}
+
+function openEdit(member) {
+  activeActionsId.value = null
+  editingStaff.value = member
+  Object.assign(staffForm, {
+    name: member.name || '', email: member.email || '', phone: member.phone || '',
+    role: member.role || 'Fleet Manager', status: String(member.status || 'active').toLowerCase()
   })
+  isDrawerOpen.value = true
+}
 
-  staffForm.name = ''
-  staffForm.staffId = ''
-  staffForm.email = ''
-  staffForm.phone = ''
-  staffForm.terminal = 'Jibowu, Lagos'
-  staffForm.role = 'Fleet Manager'
-  staffForm.password = 'routeline@2026'
-  staffForm.sendInvite = true
-  closeDrawer()
+async function submitStaff() {
+  if (!canSubmit.value || isSaving.value) return
+  isSaving.value = true
+  errorMessage.value = ''
+  try {
+    const payload = { name: staffForm.name.trim(), email: staffForm.email.trim(), phone: staffForm.phone.trim(), permissions: permissionSlugs[staffForm.role] || [] }
+    const response = editingStaff.value
+      ? await updateStaff(editingStaff.value.id, { ...payload, status: staffForm.status })
+      : await createStaffRequest({ ...payload, password: staffForm.password, password_confirmation: staffForm.passwordConfirmation })
+    const saved = response.user || response.data
+    if (saved) {
+      const index = staffMembers.value.findIndex((member) => member.id === saved.id)
+      if (index >= 0) staffMembers.value.splice(index, 1, normalizeMember(saved))
+    }
+    closeDrawer()
+    await loadStaff(page.value)
+  } catch (error) {
+    errorMessage.value = error.message
+  } finally {
+    isSaving.value = false
+  }
+}
+
+async function removeStaff(member) {
+  activeActionsId.value = null
+  if (!window.confirm(`Remove ${member.name}?`)) return
+  try {
+    await deleteStaff(member.id)
+    await loadStaff(page.value)
+  } catch (error) {
+    errorMessage.value = error.message
+  }
 }
 
 function generatePassword() {
   const characters = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789!@#$'
   staffForm.password = Array.from({ length: 12 }, () => characters[Math.floor(Math.random() * characters.length)]).join('')
+  staffForm.passwordConfirmation = staffForm.password
 }
 
 async function copyPassword() {
   if (!navigator.clipboard) return
   await navigator.clipboard.writeText(staffForm.password)
 }
+
+watch(staffSearch, () => {
+  clearTimeout(searchTimer)
+  searchTimer = setTimeout(() => loadStaff(1), 350)
+})
+
+onMounted(() => loadStaff())
+onUnmounted(() => clearTimeout(searchTimer))
 </script>
 
 <style scoped>

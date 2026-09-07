@@ -4,7 +4,7 @@
       <Login
         v-if="screen === 'login'"
         @start-onboarding="navigateTo('onboarding')"
-        @signed-in="navigateTo('dashboard')"
+        @signed-in="navigateTo('terminal')"
       />
       <Onboarding
         v-else-if="screen === 'onboarding'"
@@ -25,12 +25,24 @@ import Dashboard from './dashboard/dashboardroot.vue'
 const routes = {
   login: '/login',
   onboarding: '/onboard',
-  dashboard: '/dashboard'
+  dashboard: '/dashboard',
+  tickets: '/tickets',
+  fleet: '/fleet',
+  parcels: '/parcels',
+  terminal: '/terminals',
+  routes: '/routes',
+  staff: '/staffs',
+  reports: '/reports',
+  settings: '/settings'
 }
+
+const dashboardPaths = new Set(Object.entries(routes)
+  .filter(([name]) => !['login', 'onboarding'].includes(name))
+  .map(([, path]) => path))
 
 function screenForPath(pathname) {
   if (pathname === routes.onboarding) return 'onboarding'
-  if (pathname === routes.dashboard) return 'dashboard'
+  if (dashboardPaths.has(pathname)) return 'dashboard'
   return 'login'
 }
 
@@ -49,8 +61,12 @@ function handlePopState() {
 }
 
 onMounted(() => {
-  if (window.location.pathname !== routes[screen.value]) {
-    navigateTo(screen.value, true)
+  if (screen.value === 'login' && window.location.pathname !== routes.login) {
+    navigateTo('login', true)
+  } else if (screen.value === 'onboarding' && window.location.pathname !== routes.onboarding) {
+    navigateTo('onboarding', true)
+  } else if (screen.value === 'dashboard' && !dashboardPaths.has(window.location.pathname)) {
+    navigateTo('dashboard', true)
   }
   window.addEventListener('popstate', handlePopState)
 })

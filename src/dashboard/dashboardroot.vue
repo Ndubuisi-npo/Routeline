@@ -34,7 +34,7 @@
               type="button"
               class="flex h-[41px] w-full cursor-pointer items-center gap-3 rounded-[6px] px-[10px] text-left text-[18px] font-semibold"
               :class="activePage === item.value ? 'bg-black text-white' : 'text-[#333] hover:bg-[#f4f4f4]'"
-              @click="activePage = item.value">
+              @click="navigateToPage(item.value)">
               <span v-html="item.icon"></span>
               {{ item.label }}
             </button>
@@ -86,7 +86,7 @@
 </template>
 
 <script setup>
-import { computed, ref } from 'vue'
+import { computed, onMounted, onUnmounted, ref } from 'vue'
 import { logout } from '../services/auth'
 import DashboardHome from './dashboard.vue'
 import Tickets from './tickets.vue'
@@ -100,7 +100,23 @@ import Settings from './settings.vue'
 
 const emit = defineEmits(['logged-out'])
 const globalSearch = ref('')
-const activePage = ref('staff')
+const pagePaths = {
+  dashboard: '/dashboard',
+  tickets: '/tickets',
+  fleet: '/fleet',
+  parcels: '/parcels',
+  terminal: '/terminals',
+  routes: '/routes',
+  staff: '/staffs',
+  reports: '/reports',
+  settings: '/settings'
+}
+
+function pageForPath(pathname) {
+  return Object.entries(pagePaths).find(([, path]) => path === pathname)?.[0] || 'staff'
+}
+
+const activePage = ref(pageForPath(window.location.pathname))
 const isProfileMenuOpen = ref(false)
 const isLoggingOut = ref(false)
 const logoutError = ref('')
@@ -130,6 +146,26 @@ const pages = {
 }
 
 const activeComponent = computed(() => pages[activePage.value] || Staff)
+
+function navigateToPage(page) {
+  const path = pagePaths[page]
+  if (!path || page === activePage.value) return
+
+  window.history.pushState({}, '', path)
+  activePage.value = page
+}
+
+function handlePopState() {
+  activePage.value = pageForPath(window.location.pathname)
+}
+
+onMounted(() => {
+  window.addEventListener('popstate', handlePopState)
+})
+
+onUnmounted(() => {
+  window.removeEventListener('popstate', handlePopState)
+})
 
 async function handleLogout() {
   if (isLoggingOut.value) return
