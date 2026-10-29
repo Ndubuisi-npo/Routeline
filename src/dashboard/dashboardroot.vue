@@ -91,6 +91,7 @@ import { logout } from '../services/auth'
 import DashboardHome from './dashboard.vue'
 import Tickets from './tickets.vue'
 import Fleet from './fleet.vue'
+import Drivers from './drivers.vue'
 import Parcel from './parcel.vue'
 import Staff from './staff.vue'
 import Terminal from './terminal.vue'
@@ -104,6 +105,7 @@ const pagePaths = {
   dashboard: '/dashboard',
   tickets: '/tickets',
   fleet: '/fleet',
+  drivers: '/drivers',
   parcels: '/parcels',
   terminal: '/terminals',
   routes: '/routes',
@@ -123,12 +125,13 @@ const logoutError = ref('')
 
 const workspaceItems = [
   { value: 'dashboard', label: 'Dashboard', icon: '<svg class="h-5 w-5" viewBox="0 0 20 20" fill="none"><path d="M4 4h5v5H4V4Zm7 0h5v5h-5V4ZM4 11h5v5H4v-5Zm7 0h5v5h-5v-5Z" stroke="currentColor" stroke-width="1.4"/></svg>' },
-  { value: 'tickets', label: 'Tickets', icon: '<svg class="h-5 w-5" viewBox="0 0 20 20" fill="none"><path d="M3 7h14v3a2 2 0 0 0 0 4v3H3v-3a2 2 0 0 0 0-4V7Z" stroke="currentColor" stroke-width="1.4"/><path d="M8 7v10" stroke="currentColor" stroke-width="1.4" stroke-dasharray="2 2"/></svg>' },
-  { value: 'fleet', label: 'Fleet', icon: '<svg class="h-5 w-5" viewBox="0 0 20 20" fill="none"><path d="M4 8h11l2 3v4H3V9a1 1 0 0 1 1-1Z" stroke="currentColor" stroke-width="1.4"/><path d="M6 15.5a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3Zm8 0a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3Z" stroke="currentColor" stroke-width="1.4"/></svg>' },
-  { value: 'parcels', label: 'Parcels', icon: '<svg class="h-5 w-5" viewBox="0 0 20 20" fill="none"><path d="m10 3 6 3.5v7L10 17l-6-3.5v-7L10 3Z" stroke="currentColor" stroke-width="1.4"/><path d="m4.5 6.8 5.5 3.1 5.5-3.1M10 10v6.5" stroke="currentColor" stroke-width="1.4"/></svg>' },
-  { value: 'terminal', label: 'Terminals', icon: '<svg class="h-5 w-5" viewBox="0 0 20 20" fill="none"><path d="M4 5h12v3H4V5Zm0 7h12v3H4v-3Zm2-10h2v2H6V2Zm6 0h2v2h-2V2Z" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>' },
-  { value: 'routes', label: 'Routes', icon: '<svg class="h-5 w-5" viewBox="0 0 20 20" fill="none"><circle cx="5" cy="5" r="2" stroke="currentColor" stroke-width="1.4"/><circle cx="15" cy="15" r="2" stroke="currentColor" stroke-width="1.4"/><path d="M6.5 6.5 8 8a3 3 0 0 0 3 3l1.5 1.5" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg>' },
   { value: 'staff', label: 'Staff', icon: '<svg class="h-5 w-5" viewBox="0 0 20 20" fill="none"><path d="M7.5 10a3 3 0 1 0 0-6 3 3 0 0 0 0 6Zm-5 6a5 5 0 0 1 10 0M14 9.5a2.2 2.2 0 1 0 0-4.4M13.5 12.5A4 4 0 0 1 17.5 16" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg>' },
+  { value: 'terminal', label: 'Terminals', icon: '<svg class="h-5 w-5" viewBox="0 0 20 20" fill="none"><path d="M4 5h12v3H4V5Zm0 7h12v3H4v-3Zm2-10h2v2H6V2Zm6 0h2v2h-2V2Z" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>' },
+  { value: 'fleet', label: 'Fleet', icon: '<svg class="h-5 w-5" viewBox="0 0 20 20" fill="none"><path d="M4 8h11l2 3v4H3V9a1 1 0 0 1 1-1Z" stroke="currentColor" stroke-width="1.4"/><path d="M6 15.5a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3Zm8 0a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3Z" stroke="currentColor" stroke-width="1.4"/></svg>' },
+  { value: 'routes', label: 'Routes', icon: '<svg class="h-5 w-5" viewBox="0 0 20 20" fill="none"><circle cx="5" cy="5" r="2" stroke="currentColor" stroke-width="1.4"/><circle cx="15" cy="15" r="2" stroke="currentColor" stroke-width="1.4"/><path d="M6.5 6.5 8 8a3 3 0 0 0 3 3l1.5 1.5" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg>' },
+  { value: 'drivers', label: 'Drivers', icon: '<svg class="h-5 w-5" viewBox="0 0 20 20" fill="none"><circle cx="10" cy="7" r="3" stroke="currentColor" stroke-width="1.4"/><path d="M4.5 16.5a5.5 5.5 0 0 1 11 0" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/><path d="M14.5 4.5A3 3 0 0 1 15 10.4" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg>' },
+  { value: 'tickets', label: 'Tickets', icon: '<svg class="h-5 w-5" viewBox="0 0 20 20" fill="none"><path d="M3 7h14v3a2 2 0 0 0 0 4v3H3v-3a2 2 0 0 0 0-4V7Z" stroke="currentColor" stroke-width="1.4"/><path d="M8 7v10" stroke="currentColor" stroke-width="1.4" stroke-dasharray="2 2"/></svg>' },
+  { value: 'parcels', label: 'Parcels', icon: '<svg class="h-5 w-5" viewBox="0 0 20 20" fill="none"><path d="m10 3 6 3.5v7L10 17l-6-3.5v-7L10 3Z" stroke="currentColor" stroke-width="1.4"/><path d="m4.5 6.8 5.5 3.1 5.5-3.1M10 10v6.5" stroke="currentColor" stroke-width="1.4"/></svg>' },
   { value: 'reports', label: 'Reports', icon: '<svg class="h-5 w-5" viewBox="0 0 20 20" fill="none"><path d="M4 15h12M5 12l3-3 2.5 2.5L15 6" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>' },
   { value: 'settings', label: 'Settings', icon: '<svg class="h-5 w-5" viewBox="0 0 20 20" fill="none"><path d="M10 12.8a2.8 2.8 0 1 0 0-5.6 2.8 2.8 0 0 0 0 5.6Z" stroke="currentColor" stroke-width="1.4"/><path d="M15.6 11.4a6 6 0 0 0 .1-1.4l1.5-1.1-1.5-2.6-1.8.7a6 6 0 0 0-1.2-.7L12.5 4h-3l-.3 2.3A6 6 0 0 0 8 7l-1.8-.7-1.5 2.6L6.2 10a6 6 0 0 0 0 1.4l-1.5 1.1 1.5 2.6 1.8-.7c.4.3.8.5 1.2.7l.3 2.3h3l.3-2.3c.4-.2.8-.4 1.2-.7l1.8.7 1.5-2.6-1.7-1.1Z" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/></svg>' }
 ]
@@ -137,6 +140,7 @@ const pages = {
   dashboard: DashboardHome,
   tickets: Tickets,
   fleet: Fleet,
+  drivers: Drivers,
   parcels: Parcel,
   staff: Staff,
   terminal: Terminal,

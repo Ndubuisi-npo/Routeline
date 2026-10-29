@@ -280,7 +280,13 @@
 
       <footer class="flex min-h-[76px] items-center justify-end gap-3 border-t border-[#e5e5e5] bg-white px-[30px]">
         <button type="button" class="h-[44px] rounded-[9px] border border-[#dfdfdf] bg-white px-5 text-[16px] font-bold hover:bg-[#f7f7f7]" @click="closeDrawer">Cancel</button>
-        <button type="button" class="h-[44px] rounded-[9px] px-5 text-[16px] font-bold text-white" :class="canSubmit ? 'bg-black hover:bg-[#202020]' : 'cursor-not-allowed bg-[#9b9b9b]'" :disabled="!canSubmit" @click="submitStaff">{{ editingStaff ? 'Save changes' : 'Create staff' }}</button>
+        <button type="button" class="flex h-[44px] items-center justify-center gap-2 rounded-[9px] px-5 text-[16px] font-bold text-white" :class="canSubmit && !isSaving ? 'bg-black hover:bg-[#202020]' : 'cursor-not-allowed bg-[#9b9b9b]'" :disabled="!canSubmit || isSaving" :aria-busy="isSaving" @click="submitStaff">
+          <svg v-if="isSaving" class="h-4 w-4 animate-spin" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+            <circle cx="10" cy="10" r="7" stroke="currentColor" stroke-opacity="0.35" stroke-width="2" />
+            <path d="M17 10a7 7 0 0 0-7-7" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
+          </svg>
+          {{ isSaving ? (editingStaff ? 'Saving...' : 'Creating...') : (editingStaff ? 'Save changes' : 'Create staff') }}
+        </button>
       </footer>
     </aside>
   </Transition>

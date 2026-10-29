@@ -4,7 +4,7 @@
       <Login
         v-if="screen === 'login'"
         @start-onboarding="navigateTo('onboarding')"
-        @signed-in="navigateTo('terminal')"
+        @signed-in="navigateTo('staffs')"
       />
       <Onboarding
         v-else-if="screen === 'onboarding'"

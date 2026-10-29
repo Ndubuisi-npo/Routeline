@@ -356,20 +356,32 @@ const customising = ref(false)
 
 function terminalLabel(t) {
   if (!t) return 'Unknown terminal'
-  return t.title || t.name || t.code || 'Unknown terminal'
+  return t.title || t.name || t.code || t.label || 'Unknown terminal'
 }
 
 function terminalIdOf(v) {
+  const terminal = v.assigned_terminal || v.terminal || null
+  const terminalArray = Array.isArray(terminal) ? terminal[0] : terminal
+
   return v.terminal_id ||
     v.terminalId ||
+    v.assigned_terminal_id ||
+    v.assignedTerminalId ||
     (typeof v.terminal === 'string' ? v.terminal : '') ||
+    terminalArray?.id ||
     v.terminal?.id ||
     v.terminal?.terminal_id ||
     v.terminal?.data?.id ||
+    v.assigned_terminal?.id ||
+    v.assigned_terminal?.terminal_id ||
+    v.assigned_terminal?.data?.id ||
     ''
 }
 
 function transform(v) {
+  const assignedTerminal = v.assigned_terminal || v.terminal || null
+  const normalizedTerminal = Array.isArray(assignedTerminal) ? assignedTerminal[0] : assignedTerminal
+
   return {
     id: v.id || v._id || null,
     registration_number: v.registration_number || v.reg_no || '',
@@ -386,7 +398,9 @@ function transform(v) {
     roadworthiness_expiry_date: v.roadworthiness_expiry_date || '',
     status: v.status || 'active',
     terminal_id: terminalIdOf(v),
-    terminal_name: v.terminal_title || (v.terminal ? terminalLabel(v.terminal) : v.terminal_name || ''),
+    terminal_name: v.terminal_title || v.terminal_name || (normalizedTerminal ? terminalLabel(normalizedTerminal) : ''),
+    assigned_terminal: normalizedTerminal || null,
+    terminal: normalizedTerminal || null,
     maintenance: v.maintenance || []
   }
 }
@@ -411,9 +425,24 @@ const filteredVehicles = computed(() => {
 })
 
 function terminalTitle(vehicle) {
+  if (!vehicle) return ''
+
+  const terminal = vehicle.assigned_terminal || vehicle.terminal || null
+  if (terminal && typeof terminal === 'object') {
+    if (Array.isArray(terminal) && terminal.length) return terminalLabel(terminal[0])
+    return terminalLabel(terminal)
+  }
+
   if (vehicle.terminal_title) return vehicle.terminal_title
-  if (vehicle.terminal && typeof vehicle.terminal === 'object') return terminalLabel(vehicle.terminal)
-  return terminals.value.find((terminal) => String(terminal.id) === String(vehicle.terminal_id))?.name || vehicle.terminal_name || ''
+  if (vehicle.terminal_name) return vehicle.terminal_name
+
+  const terminalId = terminalIdOf(vehicle)
+  if (terminalId) {
+    const match = terminals.value.find((item) => String(item.id) === String(terminalId))
+    if (match) return terminalLabel(match)
+  }
+
+  return ''
 }
 
 async function loadTerminalsList() {
