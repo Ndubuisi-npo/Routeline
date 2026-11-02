@@ -1,9 +1,18 @@
+/** Matches the API vocabulary exactly. */
 export const VEHICLE_STATUSES = [
   { id: 'active', label: 'Active' },
-  { id: 'maintenance', label: 'In maintenance' },
-  { id: 'inactive', label: 'Inactive' },
+  { id: 'in_transit', label: 'In transit' },
+  { id: 'under_maintenance', label: 'Under maintenance' },
+  { id: 'unavailable', label: 'Unavailable' },
   { id: 'retired', label: 'Retired' }
 ]
+
+export const vehicleStatusLabel = (s) => VEHICLE_STATUSES.find((x) => x.id === s)?.label || String(s || '').replace(/_/g, ' ')
+
+/** Badge tone for a vehicle status. */
+export function vehicleStatusTone(s) {
+  return { active: 'green', in_transit: 'blue', under_maintenance: 'amber', unavailable: 'neutral', retired: 'red' }[s] || 'neutral'
+}
 
 /**
  * Known makes and models with their factory seating plan.
@@ -122,22 +131,54 @@ export function formatNaira(amount) {
   return '₦' + Number(amount || 0).toLocaleString('en-NG')
 }
 
-export function statusClasses(status) {
-  if (status === 'active') return 'bg-[#d8f7e5] text-[#07843d]'
-  if (status === 'maintenance') return 'bg-[#ffefc2] text-[#b45a00]'
-  if (status === 'retired') return 'bg-[#fde2e1] text-[#c81e1e]'
-  return 'bg-[#ececec] text-[#555]'
+/** Walkway position for rendering a stored seat layout. */
+export function aisleAfterFor(vehicle) {
+  const known = getModel(vehicle?.make, vehicle?.model)?.layout.aisleAfter
+  if (known) return known
+  // Infer from the seat list: widest non-bench row, aisle in the middle.
+  const cols = Math.max(0, ...(vehicle?.seat_layout || []).map((s) => s.column))
+  return cols >= 4 ? 2 : 1
 }
 
-/** Traffic-light classes for a compliance document based on days remaining. */
-export function expiryClasses(days) {
-  if (days < 0) return 'bg-[#fde2e1] text-[#c81e1e]'
-  if (days <= 30) return 'bg-[#ffefc2] text-[#b45a00]'
-  return 'bg-[#d8f7e5] text-[#07843d]'
+/** Traffic-light tone for a compliance document based on days remaining. */
+export function expiryTone(days) {
+  if (days < 0) return 'red'
+  if (days <= 30) return 'amber'
+  return 'green'
 }
 
 export function expiryLabel(days) {
+  if (!Number.isFinite(days)) return 'Not set'
   if (days < 0) return 'Expired'
   if (days <= 30) return `${days}d left`
   return 'Valid'
 }
+
+/** Road ready = active status with insurance and roadworthiness valid on the date. */
+export function roadReadiness(vehicle, on = new Date()) {
+  const day = new Date(on)
+  day.setHours(0, 0, 0, 0)
+  const reg = vehicle.registration_number
+  if (vehicle.status !== 'active') {
+    return { ok: false, message: `${reg} is ${vehicleStatusLabel(vehicle.status).toLowerCase()}.` }
+  }
+  if (vehicle.insurance_expiry_date && new Date(vehicle.insurance_expiry_date) < day) {
+    return { ok: false, message: `${reg} has expired insurance.` }
+  }
+  if (vehicle.roadworthiness_expiry_date && new Date(vehicle.roadworthiness_expiry_date) < day) {
+    return { ok: false, message: `${reg} has an expired roadworthiness certificate.` }
+  }
+  return { ok: true, message: `${reg} is road ready.` }
+}
+
+/** Vehicle photo rules. */
+export const IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/gif', 'image/webp']
+export const IMAGE_MAX_BYTES = 2 * 1024 * 1024
+export function validateImageFile(file) {
+  if (!file) return ''
+  if (!IMAGE_TYPES.includes(file.type)) return 'Use a JPEG, PNG, GIF or WEBP image.'
+  if (file.size > IMAGE_MAX_BYTES) return 'The image must be 2 MB or smaller.'
+  return ''
+}
+
+export const VIN_LENGTH = 17

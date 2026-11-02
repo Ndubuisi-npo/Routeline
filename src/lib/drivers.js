@@ -212,52 +212,41 @@ export function arrivalFromRoute(departure, route) {
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`
 }
 
-/** ISO → the `YYYY-MM-DDTHH:mm` shape datetime-local expects. */
-export function toLocalInput(iso) {
-  if (!iso) return ''
-  const d = new Date(iso)
-  const pad = (n) => String(n).padStart(2, '0')
-  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`
-}
-
 export function formatDateTime(iso) {
   if (!iso) return '—'
   return new Date(iso).toLocaleString('en-GB', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' })
 }
 
 // ---------------------------------------------------------------------------
-// Presentation helpers (mirrors the badge classes used elsewhere in CTOS)
+// Presentation helpers (Badge tones)
 // ---------------------------------------------------------------------------
 
-export function driverStatusClasses(status) {
-  if (status === 'active') return 'bg-[#d8f7e5] text-[#07843d]'
-  if (status === 'on_trip') return 'bg-[#dbeafe] text-[#1d4ed8]'
-  if (status === 'suspended') return 'bg-[#fde2e1] text-[#c81e1e]'
-  return 'bg-[#ececec] text-[#555]'
-}
-
-export function assignmentStatusClasses(status) {
-  if (status === 'in_progress') return 'bg-[#dbeafe] text-[#1d4ed8]'
-  if (status === 'completed') return 'bg-[#d8f7e5] text-[#07843d]'
-  if (status === 'cancelled') return 'bg-[#fde2e1] text-[#c81e1e]'
-  return 'bg-[#ececec] text-[#555]'
-}
-
-export function attendanceClasses(status) {
-  if (status === 'present') return 'bg-[#d8f7e5] text-[#07843d]'
-  if (status === 'late') return 'bg-[#ffefc2] text-[#b45a00]'
-  if (status === 'absent') return 'bg-[#fde2e1] text-[#c81e1e]'
-  return 'bg-[#ececec] text-[#555]'
-}
-
-export function licenceAlertClasses(alert) {
-  if (alert === 'expired') return 'bg-[#fde2e1] text-[#c81e1e]'
-  if (alert === 'expiring_soon') return 'bg-[#ffefc2] text-[#b45a00]'
-  return 'bg-[#d8f7e5] text-[#07843d]'
-}
+export const driverStatusTone = (s) => ({ active: 'green', on_trip: 'blue', suspended: 'red' }[s] || 'neutral')
+export const assignmentStatusTone = (s) => ({ in_progress: 'blue', completed: 'green', cancelled: 'red' }[s] || 'neutral')
+export const attendanceTone = (s) => ({ present: 'green', late: 'amber', absent: 'red' }[s] || 'neutral')
+export const licenceAlertTone = (a) => (a === 'expired' ? 'red' : a === 'expiring_soon' ? 'amber' : 'green')
+export const labelOf = (list, id) => list.find((x) => x.id === id)?.label || String(id || '').replace(/_/g, ' ')
 
 export function licenceAlertLabel(alert, days) {
   if (alert === 'expired') return `Expired ${Math.abs(days)}d ago`
   if (alert === 'expiring_soon') return `${days}d left`
   return 'Valid'
 }
+
+/** Date-only validation for the licence form. Returns { issued, expiry } error strings. */
+export function validateLicenceDates(issued, expiry) {
+  const errors = { issued: '', expiry: '' }
+  const today = new Date()
+  today.setHours(23, 59, 59, 999)
+  if (!issued) errors.issued = 'Issue date is required.'
+  else if (new Date(issued) > today) errors.issued = 'Issue date cannot be in the future.'
+  if (!expiry) errors.expiry = 'Expiry date is required.'
+  else if (issued && new Date(expiry) <= new Date(issued)) errors.expiry = 'Expiry must be after the issue date.'
+  return errors
+}
+
+/** Does a driver's licence need action (expired or expiring)? */
+export const licenceNeedsAction = (d) => d.licence_alert === 'expired' || d.licence_alert === 'expiring_soon'
+
+/** True when a driver user carries the `driver` permission slug. */
+export const hasDriverPermission = (user) => Array.isArray(user?.permissions) && user.permissions.includes('driver')
